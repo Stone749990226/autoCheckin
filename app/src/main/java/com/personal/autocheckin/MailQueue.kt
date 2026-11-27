@@ -61,7 +61,7 @@ object MailQueue {
             val batteryLog = batteryEstimator.observe(battery, plugged, System.currentTimeMillis(), now.zone).text
             // Mail is English-only so lock-screen previews and inbox lists stay unremarkable.
             val body = "${MailText.APP}\nTime: $timestamp\n$batteryLog\n\n$detail"
-            write(context, existing + QueuedMail(eventId, "[${MailText.APP}] $subject", body, System.currentTimeMillis()))
+            write(context, existing + QueuedMail(eventId, "${MailText.prefix(battery)} $subject", body, System.currentTimeMillis()))
             settings.lastStatus = "$timestamp 已加入待发队列：$subject"
             RunLog.write(context, null, "MAIL_QUEUED", subject)
             schedule(context)

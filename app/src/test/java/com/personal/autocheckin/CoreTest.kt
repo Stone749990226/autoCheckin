@@ -133,6 +133,9 @@ class CoreTest {
 
     @Test fun mailTextIsEnglishWhileLogsKeepTheirChineseReasons() {
         assertEquals("Helper", MailText.APP)
+        assertEquals("[78%]", MailText.prefix(78))
+        assertEquals("[--%]", MailText.prefix(-1))
+        assertEquals("[--%]", MailText.prefix(101))
         assertEquals("Morning task", MailText.task(PunchSlot.CLOCK_IN))
         assertEquals("Evening task", MailText.task(PunchSlot.CLOCK_OUT))
         assertEquals("Morning task", MailText.task("上班卡"))

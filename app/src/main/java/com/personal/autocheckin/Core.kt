@@ -53,6 +53,9 @@ object MailText {
 
     fun headline(outcome: RunOutcome): String = result(outcome).replaceFirstChar { it.uppercase() }
 
+    /** Subject prefix carries the current battery level instead of the app name. */
+    fun prefix(percent: Int): String = if (percent in 0..100) "[$percent%]" else "[--%]"
+
     /** Mail-only translation; the Chinese detail is still what the local log records. */
     fun reason(detail: String): String = when {
         detail.startsWith("缺少条件：") -> "Missing requirement: " +
