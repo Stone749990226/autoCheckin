@@ -15,7 +15,7 @@
     <string name="main_text_10">权限与后台设置</string>
     <string name="main_text_11">精确闹钟权限</string>
     <string name="main_text_12">通知权限</string>
-    <string name="main_text_13">电池优化豁免</string>
+    <string name="main_text_13">Doze 豁免（标准 API）</string>
     <string name="main_text_14">无障碍服务</string>
     <string name="main_text_15">设备管理员（仅锁屏）</string>
     <string name="main_text_16">应用详情 / 后台管理</string>

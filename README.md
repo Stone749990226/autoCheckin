@@ -19,7 +19,7 @@ adb install -r .\app\build\outputs\apk\debug\app-debug.apk
 | --- | --- |
 | 精确闹钟 | Android 12+ 需授权“闹钟和提醒” |
 | 通知 | 运行状态与停止按钮，渠道为 `General` |
-| 电池优化豁免 | 减少待机限制 |
+| Doze 豁免（标准 API） | 只表示 Android 标准 Doze 豁免；厂商耗电管理/自启动 App 读不到 |
 | 无障碍服务 | 启用 `Helper`，界面显示“已连接” |
 | 设备管理员 | 仅用于结束后锁屏 |
 

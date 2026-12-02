@@ -34,6 +34,13 @@ class SettingsStore(context: Context) {
     fun setScheduledAt(slot: PunchSlot, value: Long) {
         prefs.edit().putLong("${slot.key}.scheduledAt", value).commit()
     }
+    /** Last alarm actually delivered, so the UI can show planned vs real time. */
+    var lastAlarmPlanned: Long
+        get() = prefs.getLong("lastAlarmPlanned", 0)
+        set(value) { prefs.edit().putLong("lastAlarmPlanned", value).commit() }
+    var lastAlarmActual: Long
+        get() = prefs.getLong("lastAlarmActual", 0)
+        set(value) { prefs.edit().putLong("lastAlarmActual", value).commit() }
     var activeRunLabel: String
         get() = prefs.getString("activeRunLabel", "任务")!!
         set(value) { prefs.edit().putString("activeRunLabel", value).commit() }

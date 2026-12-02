@@ -23,6 +23,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -45,6 +46,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         settings = SettingsStore(this)
+        backfillLastAlarm()
         setContentView(R.layout.activity_main)
         WindowCompat.applyInsets(findViewById<View>(R.id.root))
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, enabled ->
@@ -197,7 +199,9 @@ class MainActivity : Activity() {
         val run = CheckinService.current
         val running = run != null
         val missing = Permissions.missing(this)
-        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}"
+        val planned = settings.lastAlarmPlanned
+        val actual = settings.lastAlarmActual
+        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}|$planned|$actual"
         if (renderState == lastRenderState) return
         lastRenderState = renderState
         PunchSlot.entries.forEach { slot ->
@@ -213,16 +217,60 @@ class MainActivity : Activity() {
             missing.isNotEmpty() -> "已启用，但运行条件不齐"
             else -> "已启用，等待闹钟"
         }
-        findViewById<TextView>(R.id.status).text = "$next\n状态：$state"
+        val late = planned > 0 && actual > planned + 300_000L
+        val lastAlarm = if (planned > 0 && actual > 0) {
+            val plannedText = Instant.ofEpochMilli(planned).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
+            val actualText = Instant.ofEpochMilli(actual).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("HH:mm"))
+            "上次闹钟：$plannedText → 实际 $actualText（${delayText(actual - planned)}）"
+        } else "上次闹钟：无记录"
+        findViewById<TextView>(R.id.status).text = buildString {
+            append(next)
+            append("\n")
+            append(lastAlarm)
+            append("\n状态：")
+            append(state)
+            if (late) append("\n⚠ 上次闹钟迟到，检查厂商耗电管理与自启动")
+        }
         findViewById<TextView>(R.id.permissions).text = listOf(
             "精确闹钟" to Permissions.exact(this), "通知" to Permissions.notifications(this),
-            "电池优化豁免" to Permissions.battery(this), "无障碍已连接" to (CheckinAccessibilityService.connected != null),
+            "Doze 豁免（标准 API）" to Permissions.battery(this), "无障碍已连接" to (CheckinAccessibilityService.connected != null),
             "设备管理员" to Permissions.deviceAdmin(this), "已安装钉钉" to Permissions.installed(this),
-        ).joinToString("\n") { (label, granted) -> "${if (granted) "✓" else "○"} $label" }
+        ).joinToString("\n") { (label, granted) -> "${if (granted) "✓" else "○"} $label" } +
+            "\n· 厂商耗电管理 / 自启动 / 后台弹出：App 无法读取，需在系统设置确认"
         findViewById<Button>(R.id.stop_run).isEnabled = running
         findViewById<Button>(R.id.test_full).isEnabled = !running
         findViewById<Button>(R.id.test_launch).isEnabled = !running
         findViewById<Button>(R.id.advanced).isEnabled = !running
+    }
+
+    /** Older builds did not persist alarm delivery; recover it from the local log once. */
+    private fun backfillLastAlarm() {
+        if (settings.lastAlarmActual > 0) return
+        val files = File(filesDir, "logs").listFiles { f -> f.extension == "jsonl" }
+            ?.sortedByDescending { it.name }?.take(2) ?: return
+        for (file in files) {
+            val lines = runCatching { file.readLines() }.getOrNull() ?: continue
+            for (line in lines.asReversed()) {
+                if (!line.contains("\"event\":\"ALARM\"")) continue
+                val planned = Regex("计划时间=(\\d+)").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                val time = Regex("\"time\":\"([^\"]+)\"").find(line)?.groupValues?.get(1) ?: continue
+                val actual = runCatching { java.time.ZonedDateTime.parse(time.replace("\\/", "/")).toInstant().toEpochMilli() }.getOrNull() ?: continue
+                settings.lastAlarmPlanned = planned
+                settings.lastAlarmActual = actual
+                return
+            }
+        }
+    }
+
+    private fun delayText(millis: Long): String {
+        val seconds = (millis / 1000).coerceAtLeast(0)
+        return when {
+            seconds < 60 -> "延迟 $seconds 秒"
+            seconds < 3600 -> "延迟 ${seconds / 60} 分钟"
+            else -> "延迟 ${seconds / 3600} 小时 ${seconds % 3600 / 60} 分钟"
+        }
     }
 
     private fun testLaunch() {

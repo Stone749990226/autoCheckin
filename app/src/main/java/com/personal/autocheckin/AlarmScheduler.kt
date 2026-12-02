@@ -154,6 +154,8 @@ class AlarmReceiver : BroadcastReceiver() {
             // The follow-up round never reschedules itself; a stale one is dropped after the window.
             if (!settings.enabled || !settings.schedule(slot).enabled) return
             val delay = System.currentTimeMillis() - at
+            settings.lastAlarmPlanned = at
+            settings.lastAlarmActual = System.currentTimeMillis()
             RunLog.write(context, null, "EXTRA_ALARM", "${slot.label}：追加轮次触发，偏差=${delay}ms")
             if (at == 0L || delay !in 0..300_000L) {
                 RunLog.write(context, null, "EXTRA_MISSED", "${slot.label}：追加轮次偏差 ${delay / 1000} 秒，不补执行")
@@ -173,6 +175,8 @@ class AlarmReceiver : BroadcastReceiver() {
         // Advance only this slot. Morning completion must not consume the evening alarm.
         AlarmScheduler.schedule(context, slot)
         val delay = System.currentTimeMillis() - at
+        settings.lastAlarmPlanned = at
+        settings.lastAlarmActual = System.currentTimeMillis()
         RunLog.write(context, null, "ALARM", "${slot.label}：计划时间=$at；触发偏差=${delay}ms")
         if (delay !in 0..300_000L) {
             RunLog.write(context, null, "MISSED", "${slot.label}：闹钟偏差 ${delay / 1000} 秒，超过 5 分钟窗口，不补执行")
