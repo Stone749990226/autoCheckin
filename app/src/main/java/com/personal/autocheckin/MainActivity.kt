@@ -99,6 +99,10 @@ class MainActivity : Activity() {
         }
         button(R.id.stop_run) { CheckinService.current?.cancel(); render() }
         button(R.id.logs) { showLogs() }
+        button(R.id.probe_alarm) {
+            if (AlarmScheduler.scheduleProbe(this) != null) toast("约 1 分钟后触发，请现在灭屏")
+            else showMessage("无法安排", "请检查精确闹钟权限后重试。")
+        }
         button(R.id.mail_settings) { startActivity(Intent(this, MailActivity::class.java)) }
         button(R.id.motion_settings) { startActivity(Intent(this, MotionActivity::class.java)) }
         button(R.id.advanced) { showAdvanced() }
@@ -201,7 +205,9 @@ class MainActivity : Activity() {
         val missing = Permissions.missing(this)
         val planned = settings.lastAlarmPlanned
         val actual = settings.lastAlarmActual
-        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}|$planned|$actual"
+        val probePlanned = settings.lastProbePlanned
+        val probeActual = settings.lastProbeActual
+        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}|$planned|$actual|$probePlanned|$probeActual"
         if (renderState == lastRenderState) return
         lastRenderState = renderState
         PunchSlot.entries.forEach { slot ->
@@ -225,10 +231,18 @@ class MainActivity : Activity() {
                 .format(DateTimeFormatter.ofPattern("HH:mm"))
             "上次闹钟：$plannedText → 实际 $actualText（${delayText(actual - planned)}）"
         } else "上次闹钟：无记录"
+        val probeText = if (probePlanned > 0 && probeActual > 0) {
+            val fmt = DateTimeFormatter.ofPattern("HH:mm:ss")
+            val p = Instant.ofEpochMilli(probePlanned).atZone(ZoneId.systemDefault()).format(fmt)
+            val a = Instant.ofEpochMilli(probeActual).atZone(ZoneId.systemDefault()).format(fmt)
+            "上次诊断：$p → 实际 $a（${delayText(probeActual - probePlanned)}）"
+        } else "上次诊断：无记录"
         findViewById<TextView>(R.id.status).text = buildString {
             append(next)
             append("\n")
             append(lastAlarm)
+            append("\n")
+            append(probeText)
             append("\n状态：")
             append(state)
             if (late) append("\n⚠ 上次闹钟迟到，检查厂商耗电管理与自启动")
@@ -265,6 +279,7 @@ class MainActivity : Activity() {
     }
 
     private fun delayText(millis: Long): String {
+        if (millis in 0..999) return "延迟 ${millis} 毫秒"
         val seconds = (millis / 1000).coerceAtLeast(0)
         return when {
             seconds < 60 -> "延迟 $seconds 秒"

@@ -5,13 +5,17 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import java.time.ZonedDateTime
 
 object AlarmScheduler {
     const val FULL_TEST_DELAY_MS = 5_000L
+    const val PROBE_DELAY_MS = 60_000L
     private const val TEST_REQUEST_CODE_OFFSET = 1_000
     private const val EXTRA_REQUEST_CODE_OFFSET = 2_000
+    private const val PROBE_REQUEST_CODE = 3_000
     private const val TEST_ACTION = "com.personal.autocheckin.RUN_TEST"
+    private const val PROBE_ACTION = "com.personal.autocheckin.PROBE"
     private const val EXTRA_ACTION_PREFIX = "com.personal.autocheckin.RUN_EXTRA."
 
     private fun pending(context: Context, slot: PunchSlot, at: Long = 0) = PendingIntent.getBroadcast(
@@ -62,6 +66,28 @@ object AlarmScheduler {
         Intent(context, AlarmReceiver::class.java).setAction(TEST_ACTION).putExtra("slot", slot.key),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    private fun probePending(context: Context, at: Long) = PendingIntent.getBroadcast(
+        context, PROBE_REQUEST_CODE,
+        Intent(context, AlarmReceiver::class.java).setAction(PROBE_ACTION).putExtra("scheduledAt", at),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /** Diagnostic alarm: proves an exact alarm still arrives after the screen is turned off. */
+    fun scheduleProbe(context: Context): Long? {
+        val at = System.currentTimeMillis() + PROBE_DELAY_MS
+        return try {
+            val open = PendingIntent.getActivity(context, 103, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            context.getSystemService(AlarmManager::class.java)
+                .setAlarmClock(AlarmManager.AlarmClockInfo(at, open), probePending(context, at))
+            RunLog.write(context, null, "PROBE_SCHEDULED", "诊断闹钟：计划 $at，约 1 分钟后触发")
+            at
+        } catch (e: SecurityException) {
+            RunLog.write(context, null, "PROBE_ERROR", "诊断闹钟安排失败：${e.javaClass.simpleName}")
+            null
+        }
+    }
 
     fun scheduleFullTest(context: Context, slot: PunchSlot): Boolean = try {
         val at = System.currentTimeMillis() + FULL_TEST_DELAY_MS
@@ -137,6 +163,26 @@ object AlarmScheduler {
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == "com.personal.autocheckin.PROBE") {
+            // Diagnostic only: no task, no target app; just measure delivery and wake the screen briefly.
+            val at = intent.getLongExtra("scheduledAt", 0)
+            val now = System.currentTimeMillis()
+            val delay = now - at
+            SettingsStore(context).apply {
+                lastProbePlanned = at
+                lastProbeActual = now
+            }
+            RunLog.write(context, null, "PROBE_ALARM", "诊断闹钟：计划=$at；触发偏差=${delay}ms")
+            try {
+                @Suppress("DEPRECATION")
+                context.getSystemService(PowerManager::class.java)
+                    .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "Helper:probe")
+                    .acquire(8_000L)
+            } catch (_: Exception) {
+                // The delivery itself is already logged; a wake failure is not fatal for the probe.
+            }
+            return
+        }
         val slot = PunchSlot.fromKey(intent.getStringExtra("slot")) ?: return
         if (intent.action == "com.personal.autocheckin.RUN_TEST") {
             RunLog.write(context, null, "TEST_ALARM", "${slot.label}：5 秒倒计时结束，开始完整亮屏流程")

@@ -41,6 +41,13 @@ class SettingsStore(context: Context) {
     var lastAlarmActual: Long
         get() = prefs.getLong("lastAlarmActual", 0)
         set(value) { prefs.edit().putLong("lastAlarmActual", value).commit() }
+    /** Diagnostic alarm (no task) so delivery can be checked without punching. */
+    var lastProbePlanned: Long
+        get() = prefs.getLong("lastProbePlanned", 0)
+        set(value) { prefs.edit().putLong("lastProbePlanned", value).commit() }
+    var lastProbeActual: Long
+        get() = prefs.getLong("lastProbeActual", 0)
+        set(value) { prefs.edit().putLong("lastProbeActual", value).commit() }
     var activeRunLabel: String
         get() = prefs.getString("activeRunLabel", "任务")!!
         set(value) { prefs.edit().putString("activeRunLabel", value).commit() }

@@ -31,6 +31,7 @@
         <Button android:id="@+id/test_full" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/main_text_6" />
         <Button android:id="@+id/stop_run" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/main_text_7" />
         <Button android:id="@+id/logs" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/main_text_8" />
+        <Button android:id="@+id/probe_alarm" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/main_text_19" />
         <Button android:id="@+id/mail_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_title" />
         <Button android:id="@+id/motion_settings" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_title" />
         <Button android:id="@+id/advanced" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/main_text_9" />
