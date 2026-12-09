@@ -55,8 +55,6 @@ class MainActivity : Activity() {
                     val missing = Permissions.missing(this)
                     if (settings.schedules.none { it.enabled }) {
                         showMessage("暂时无法启用", "请至少开启上班卡或下班卡。")
-                    } else if (ScheduleTime.hasConflict(settings.schedules)) {
-                        showMessage("时间冲突", "上下班任务需至少间隔 ${RetryPlan.SLOT_GAP_MINUTES} 分钟，请修改时间。")
                     } else if (missing.isNotEmpty()) {
                         showMessage("暂时无法启用", "请先完成：\n${missing.joinToString("\n")}")
                     } else {
@@ -84,9 +82,12 @@ class MainActivity : Activity() {
                 val saved = settings.schedule(slot)
                 TimePickerDialog(this, { _, hour, minute ->
                     saveSchedule(saved.copy(hour = hour, minute = minute))
-                }, saved.hour, saved.minute, true).apply { setTitle("设置${slot.label}时间"); show() }
+                }, saved.hour, saved.minute, true).apply {
+                    setTitle(if (slot == PunchSlot.CLOCK_IN) "设置${slot.label}基准时间" else "设置${slot.label}兜底时间")
+                }.show()
             }
         }
+        button(R.id.random_minutes) { editRandomMinutes() }
         button(R.id.test_launch) {
             AlertDialog.Builder(this).setTitle("测试启动钉钉")
                 .setMessage("打开钉钉可能触发极速打卡。此测试仅记录启动结果，不识别打卡结果，也不自动锁屏。")
@@ -141,11 +142,6 @@ class MainActivity : Activity() {
 
     private fun saveSchedule(config: PunchSchedule) {
         val proposed = settings.schedules.map { if (it.slot == config.slot) config else it }
-        if (ScheduleTime.hasConflict(proposed)) {
-            showMessage("时间冲突", "上下班任务需至少间隔 ${RetryPlan.SLOT_GAP_MINUTES} 分钟，避免上一任务尚未结束。")
-            render()
-            return
-        }
         settings.saveSchedule(config)
         if (!config.enabled && CheckinService.current?.slot == config.slot) CheckinService.current?.cancel()
         val scheduled = AlarmScheduler.schedule(this)
@@ -198,7 +194,8 @@ class MainActivity : Activity() {
                 else if (settings.enabled && at > 0 && Permissions.exact(this)) {
                     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
                 } else "尚未安排"
-            "${slot.label}下次：$nextTime"
+            val kind = if (slot == PunchSlot.CLOCK_IN) "基准" else "兜底"
+            "${slot.label}下次：$nextTime（$kind ${timeLabel(slot)} + 随机 ≤${settings.randomMinutes} 分钟）"
         }
         val run = CheckinService.current
         val running = run != null
@@ -207,7 +204,7 @@ class MainActivity : Activity() {
         val actual = settings.lastAlarmActual
         val probePlanned = settings.lastProbePlanned
         val probeActual = settings.lastProbeActual
-        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}|$planned|$actual|$probePlanned|$probeActual"
+        val renderState = "${settings.enabled}|${settings.schedules}|$next|${run?.runId}|${missing.joinToString()}|$planned|$actual|$probePlanned|$probeActual|${settings.randomMinutes}|${settings.derivedEveningAt}"
         if (renderState == lastRenderState) return
         lastRenderState = renderState
         PunchSlot.entries.forEach { slot ->
@@ -237,12 +234,27 @@ class MainActivity : Activity() {
             val a = Instant.ofEpochMilli(probeActual).atZone(ZoneId.systemDefault()).format(fmt)
             "上次诊断：$p → 实际 $a（${delayText(probeActual - probePlanned)}）"
         } else "上次诊断：无记录"
+        findViewById<Button>(R.id.random_minutes).text = "随机分钟：${settings.randomMinutes}（点击修改）"
+        val today = java.time.LocalDate.now()
+        val todayText = when {
+            WorkCalendar.isWorkday(today, settings.extraSkipDates) -> "今天：工作日"
+            WorkCalendar.isHoliday(today) -> "今天：法定节假日，不打卡，只发电量报告"
+            else -> "今天：周末，不打卡，只发电量报告"
+        }
+        val derivedText = settings.derivedEveningAt.takeIf { it > 0 }?.let {
+            "下班卡按上班成功 + 8 小时推算：" + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
+        } ?: "下班卡：上班成功后按 8 小时推算，未成功则用兜底时间"
         findViewById<TextView>(R.id.status).text = buildString {
+            append(todayText)
+            append("\n")
             append(next)
             append("\n")
             append(lastAlarm)
             append("\n")
             append(probeText)
+            append("\n")
+            append(derivedText)
             append("\n状态：")
             append(state)
             if (late) append("\n⚠ 上次闹钟迟到，检查厂商耗电管理与自启动")
@@ -380,7 +392,28 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun timeLabel(slot: PunchSlot): String = settings.schedule(slot).let { String.format(Locale.CHINA, "%02d:%02d", it.hour, it.minute) }
+    private fun timeLabel(slot: PunchSlot): String = settings.schedule(slot).let {
+        String.format(Locale.CHINA, "%02d:%02d", it.hour, it.minute)
+    }
+
+    private fun editRandomMinutes() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(settings.randomMinutes.toString())
+            setSelection(text.length)
+        }
+        AlertDialog.Builder(this).setTitle("随机分钟（0–30）")
+            .setMessage("上班卡 = 基准时间 + 随机 0–N 分钟；下班卡兜底时间、以及上班成功后 8 小时的下班时间，同样加 0–N 分钟随机。")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                val value = input.text.toString().toIntOrNull()?.coerceIn(0, 30) ?: settings.randomMinutes
+                settings.randomMinutes = value
+                RunLog.write(this, null, "SETTINGS", "随机分钟：$value")
+                AlarmScheduler.schedule(this)
+                render()
+            }.show()
+    }
     private fun switchId(slot: PunchSlot): Int = if (slot == PunchSlot.CLOCK_IN) R.id.clock_in_enabled else R.id.clock_out_enabled
     private fun timeId(slot: PunchSlot): Int = if (slot == PunchSlot.CLOCK_IN) R.id.clock_in_time else R.id.clock_out_time
     private fun button(id: Int, action: () -> Unit) { findViewById<Button>(id).setOnClickListener { action() } }

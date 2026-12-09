@@ -2,6 +2,8 @@ package com.personal.autocheckin
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class CoreTest {
@@ -27,16 +29,49 @@ class CoreTest {
         assertEquals(original[PunchSlot.CLOCK_OUT], disabled[PunchSlot.CLOCK_OUT])
     }
 
-    @Test fun enforcesFifteenMinuteGapForFourRoundsIncludingAcrossMidnight() {
-        assertFalse(ScheduleTime.hasConflict(shifts))
-        assertTrue(ScheduleTime.hasConflict(listOf(shifts[0], shifts[1].copy(hour = 8, minute = 30))))
-        assertTrue(ScheduleTime.hasConflict(listOf(shifts[0], shifts[1].copy(hour = 8, minute = 44))))
-        assertFalse(ScheduleTime.hasConflict(listOf(shifts[0], shifts[1].copy(hour = 8, minute = 45))))
-        assertTrue(ScheduleTime.hasConflict(listOf(shifts[0].copy(hour = 23, minute = 50), shifts[1].copy(hour = 0, minute = 3))))
-        assertFalse(ScheduleTime.hasConflict(listOf(shifts[0].copy(hour = 23, minute = 50), shifts[1].copy(hour = 0, minute = 5))))
-        assertFalse(ScheduleTime.hasConflict(listOf(shifts[0], shifts[1].copy(enabled = false, hour = 8, minute = 30))))
+    @Test fun workCalendarSkipsWeekendsAndStatutoryHolidays() {
+        assertTrue(WorkCalendar.isWorkday(java.time.LocalDate.parse("2026-12-09")))   // Wednesday
+        assertFalse(WorkCalendar.isWorkday(java.time.LocalDate.parse("2026-12-12"))) // Saturday
+        assertFalse(WorkCalendar.isWorkday(java.time.LocalDate.parse("2026-12-13"))) // Sunday
+        assertFalse(WorkCalendar.isHoliday(java.time.LocalDate.parse("2026-12-09")))
+        assertTrue(WorkCalendar.isHoliday(java.time.LocalDate.parse("2026-10-01")))
+        assertFalse(WorkCalendar.isWorkday(java.time.LocalDate.parse("2026-10-01")))
+        assertTrue(WorkCalendar.isHoliday(java.time.LocalDate.parse("2027-02-10")))
+        assertFalse(WorkCalendar.isWorkday(java.time.LocalDate.parse("2027-06-09")))
+        // Manual extra skip dates also block the day.
+        assertFalse(WorkCalendar.isWorkday(java.time.LocalDate.parse("2026-12-10"),
+            setOf(java.time.LocalDate.parse("2026-12-10"))))
     }
 
+    @Test fun randomOffsetStaysInsideTheConfiguredWindow() {
+        val base = ZonedDateTime.parse("2026-12-09T08:30+08:00[Asia/Shanghai]")
+        val random = kotlin.random.Random(7)
+        repeat(50) {
+            val at = ScheduleTime.withRandom(base, 10, random)
+            assertFalse(at.isBefore(base))
+            assertFalse(at.isAfter(base.plusMinutes(10)))
+        }
+        assertEquals(base, ScheduleTime.withRandom(base, 0))
+    }
+
+    @Test fun eveningIsAtLeastEightHoursAfterTheDetectedSuccess() {
+        val success = ZonedDateTime.parse("2026-12-09T08:31:05+08:00[Asia/Shanghai]")
+        val random = kotlin.random.Random(3)
+        repeat(20) {
+            val evening = ScheduleTime.eveningFromSuccess(success, 10, random)
+            assertFalse(evening.isBefore(success.plusHours(8).plusMinutes(1)))
+            assertFalse(evening.isAfter(success.plusHours(8).plusMinutes(11)))
+        }
+    }
+
+    @Test fun nextOccurrenceRollsToTomorrowOnlyAfterTheTimePasses() {
+        val now = ZonedDateTime.parse("2026-12-09T08:00:00+08:00[Asia/Shanghai]")
+        assertEquals("2026-12-09T08:30+08:00[Asia/Shanghai]",
+            ScheduleTime.nextOccurrence(now, 8, 30).toString())
+        val late = ZonedDateTime.parse("2026-12-09T08:29:00+08:00[Asia/Shanghai]")
+        assertEquals("2026-12-10T08:30+08:00[Asia/Shanghai]",
+            ScheduleTime.nextOccurrence(late, 8, 30).toString())
+    }
     @Test fun retryPlanFitsInsideTheSlotGap() {
         assertEquals(4, RetryPlan.ROUNDS)
         assertEquals(2, RetryPlan.ROUNDS_PER_BATCH)
@@ -101,12 +136,11 @@ class CoreTest {
         assertEquals(1, extra.round)
     }
 
-    @Test fun followUpTimeIsOneHourAfterTheConfiguredSlot() {
-        val now = ZonedDateTime.parse("2026-11-16T17:41:30+08:00[Asia/Shanghai]")
-        val at = ScheduleTime.extraAt(now, 17, 30, RetryPlan.EXTRA_DELAY_MINUTES)
-        assertEquals("2026-11-16T18:30+08:00[Asia/Shanghai]", at.toString())
-        // Too late: the follow-up would be within three minutes of the current time.
-        assertNull(ScheduleTime.extraAt(ZonedDateTime.parse("2026-11-16T18:28:00+08:00[Asia/Shanghai]"), 17, 30, 60))
+    @Test fun followUpRoundIsOneHourAfterTheEveningAlarm() {
+        val alarm = ZonedDateTime.parse("2026-11-16T17:30:00+08:00[Asia/Shanghai]").toInstant().toEpochMilli()
+        val extra = ScheduleTime.extraAfter(alarm, RetryPlan.EXTRA_DELAY_MINUTES)
+        assertEquals("2026-11-16T18:30+08:00[Asia/Shanghai]",
+            Instant.ofEpochMilli(extra).atZone(ZoneId.of("Asia/Shanghai")).toString())
     }
 
     @Test fun successOrCancellationMakesDuplicateCallbacksHarmless() {

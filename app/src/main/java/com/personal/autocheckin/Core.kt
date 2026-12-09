@@ -4,7 +4,7 @@ import java.time.ZonedDateTime
 
 enum class PunchSlot(val key: String, val label: String, val requestCode: Int, val defaultHour: Int, val defaultMinute: Int) {
     CLOCK_IN("clock_in", "上班卡", 110, 8, 30),
-    CLOCK_OUT("clock_out", "下班卡", 120, 18, 0);
+    CLOCK_OUT("clock_out", "下班卡", 120, 18, 30);
 
     companion object {
         fun fromKey(key: String?): PunchSlot? = entries.firstOrNull { it.key == key }
@@ -13,6 +13,43 @@ enum class PunchSlot(val key: String, val label: String, val requestCode: Int, v
 
 data class PunchSchedule(val slot: PunchSlot, val enabled: Boolean, val hour: Int, val minute: Int) {
     init { require(hour in 0..23 && minute in 0..59) }
+}
+
+/** Chinese statutory holidays; weekends are skipped separately, 调休 workdays are not punched. */
+object WorkCalendar {
+    private val holidays: Set<java.time.LocalDate> = buildSet {
+        fun span(from: String, to: String = from) {
+            var date = java.time.LocalDate.parse(from)
+            val end = java.time.LocalDate.parse(to)
+            while (!date.isAfter(end)) {
+                add(date)
+                date = date.plusDays(1)
+            }
+        }
+        // 2026 国务院办公厅国办发明电〔2025〕7号
+        span("2026-01-01", "2026-01-03")
+        span("2026-02-15", "2026-02-23")
+        span("2026-04-04", "2026-04-06")
+        span("2026-05-01", "2026-05-05")
+        span("2026-06-19", "2026-06-21")
+        span("2026-09-25", "2026-09-27")
+        span("2026-10-01", "2026-10-07")
+        // 2027 国办发明电〔2026〕10号
+        span("2027-01-01", "2027-01-03")
+        span("2027-02-05", "2027-02-13")
+        span("2027-04-03", "2027-04-05")
+        span("2027-05-01", "2027-05-05")
+        span("2027-06-09")
+        span("2027-09-15")
+        span("2027-10-01", "2027-10-07")
+    }
+
+    fun isHoliday(date: java.time.LocalDate): Boolean = date in holidays
+
+    fun isWorkday(date: java.time.LocalDate, extraSkip: Set<java.time.LocalDate> = emptySet()): Boolean =
+        date.dayOfWeek != java.time.DayOfWeek.SATURDAY &&
+            date.dayOfWeek != java.time.DayOfWeek.SUNDAY &&
+            date !in holidays && date !in extraSkip
 }
 
 /** Fixed retry cadence: four rounds of 150 seconds, one round every three minutes. */
@@ -89,33 +126,38 @@ object MailText {
 }
 
 object ScheduleTime {
+    const val DEFAULT_RANDOM_MINUTES = 10
+
     fun next(now: ZonedDateTime, hour: Int, minute: Int): ZonedDateTime {
         require(hour in 0..23 && minute in 0..59)
         val today = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
         return if (today.isAfter(now)) today else today.plusDays(1)
     }
 
+    /** Next occurrence of a base time; today when it is still a couple of minutes ahead. */
+    fun nextOccurrence(now: ZonedDateTime, hour: Int, minute: Int): ZonedDateTime {
+        require(hour in 0..23 && minute in 0..59)
+        val today = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+        return if (today.isAfter(now.plusMinutes(2))) today else today.plusDays(1)
+    }
+
     fun nextOccurrences(now: ZonedDateTime, schedules: List<PunchSchedule>): Map<PunchSlot, ZonedDateTime> =
         schedules.filter { it.enabled }.associate { it.slot to next(now, it.hour, it.minute) }
 
-    /** Follow-up slot time for today, or null when it is already too close to schedule. */
-    fun extraAt(now: ZonedDateTime, hour: Int, minute: Int, delayMinutes: Long): ZonedDateTime? {
-        require(hour in 0..23 && minute in 0..59)
-        val at = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0).plusMinutes(delayMinutes)
-        return if (at.isAfter(now.plusMinutes(3))) at else null
+    /** Base time plus a random offset within the configured minute window. */
+    fun withRandom(base: ZonedDateTime, randomMinutes: Int,
+                   random: kotlin.random.Random = kotlin.random.Random.Default): ZonedDateTime {
+        if (randomMinutes <= 0) return base
+        return base.plusSeconds(random.nextLong(randomMinutes * 60L + 1))
     }
 
-    // Four rounds take 11.5 minutes; require the other slot to start after that, otherwise its
-    // alarm would arrive while this run is still alive and be discarded as a duplicate.
-    fun hasConflict(schedules: List<PunchSchedule>): Boolean {
-        val minutes = schedules.filter { it.enabled }.map { it.hour * 60 + it.minute }
-        return minutes.indices.any { first ->
-            (first + 1 until minutes.size).any { second ->
-                val gap = kotlin.math.abs(minutes[first] - minutes[second])
-                minOf(gap, 1440 - gap) < RetryPlan.SLOT_GAP_MINUTES
-            }
-        }
-    }
+    /** Evening time derived from the detected morning success: 8 h, 1 min safety, then random. */
+    fun eveningFromSuccess(successAt: ZonedDateTime, randomMinutes: Int,
+                           random: kotlin.random.Random = kotlin.random.Random.Default): ZonedDateTime =
+        withRandom(successAt.plusHours(8).plusMinutes(1), randomMinutes, random)
+
+    /** Follow-up round after an unconfirmed evening run, one hour after its original alarm. */
+    fun extraAfter(alarmAtMillis: Long, delayMinutes: Long): Long = alarmAtMillis + delayMinutes * 60_000L
 }
 
 enum class RunOutcome { RUNNING, SUCCESS, UNCONFIRMED, ERROR, CANCELLED }

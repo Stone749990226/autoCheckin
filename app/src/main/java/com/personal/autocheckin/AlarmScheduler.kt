@@ -6,6 +6,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 
 object AlarmScheduler {
@@ -32,20 +35,19 @@ object AlarmScheduler {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** One follow-up round for today, only when the four regular rounds ended unconfirmed. */
-    fun scheduleExtra(context: Context, slot: PunchSlot): Long? {
+    /** One follow-up round, one hour after the evening alarm that ended unconfirmed. */
+    fun scheduleExtra(context: Context, slot: PunchSlot, alarmAtMillis: Long): Long? {
         val settings = SettingsStore(context)
         val config = settings.schedule(slot)
         if (!settings.enabled || !config.enabled || !Permissions.exact(context)) return null
-        val at = ScheduleTime.extraAt(ZonedDateTime.now(), config.hour, config.minute, RetryPlan.EXTRA_DELAY_MINUTES)
-            ?: return null
-        val millis = at.toInstant().toEpochMilli()
+        val millis = ScheduleTime.extraAfter(alarmAtMillis, RetryPlan.EXTRA_DELAY_MINUTES)
+        if (millis <= System.currentTimeMillis() + 3 * 60_000L) return null
         return try {
             val open = PendingIntent.getActivity(context, 101, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             context.getSystemService(AlarmManager::class.java)
                 .setAlarmClock(AlarmManager.AlarmClockInfo(millis, open), extraPending(context, slot, millis))
-            RunLog.write(context, null, "EXTRA_SCHEDULED", "${slot.label}：追加轮次安排在 $at")
+            RunLog.write(context, null, "EXTRA_SCHEDULED", "${slot.label}：追加轮次安排在 ${Instant.ofEpochMilli(millis)}")
             millis
         } catch (e: SecurityException) {
             RunLog.write(context, null, "EXTRA_ERROR", "${slot.label}：追加轮次安排失败：${e.javaClass.simpleName}")
@@ -97,7 +99,7 @@ object AlarmScheduler {
         // ordinary exact-while-idle alarm until the user manually turns the screen on.
         context.getSystemService(AlarmManager::class.java)
             .setAlarmClock(AlarmManager.AlarmClockInfo(at, open), testPending(context, slot))
-        RunLog.write(context, null, "TEST_SCHEDULED", "${slot.label}：5 秒后开始亮屏、启动钉钉、等待结果并锁屏")
+        RunLog.write(context, null, "TEST_SCHEDULED", "${slot.label}：5 秒后开始亮屏、启动目标应用、等待结果并锁屏")
         true
     } catch (e: SecurityException) {
         RunLog.write(context, null, "START_ERROR", "${slot.label}完整流程测试安排失败：${e.javaClass.simpleName}")
@@ -115,7 +117,10 @@ object AlarmScheduler {
     fun cancel(context: Context, slot: PunchSlot) {
         context.getSystemService(AlarmManager::class.java).cancel(pending(context, slot))
         cancelExtra(context, slot)
-        SettingsStore(context).setScheduledAt(slot, 0)
+        SettingsStore(context).apply {
+            setScheduledAt(slot, 0)
+            if (slot == PunchSlot.CLOCK_OUT) derivedEveningAt = 0
+        }
     }
 
     fun cancel(context: Context) {
@@ -126,7 +131,7 @@ object AlarmScheduler {
     fun schedule(context: Context): Boolean {
         val settings = SettingsStore(context)
         cancelLegacy(context)
-        if (!settings.enabled || !Permissions.exact(context) || ScheduleTime.hasConflict(settings.schedules)) {
+        if (!settings.enabled || !Permissions.exact(context)) {
             cancel(context)
             return false
         }
@@ -142,14 +147,38 @@ object AlarmScheduler {
             cancel(context, slot)
             return !config.enabled
         }
-        val at = ScheduleTime.nextOccurrences(ZonedDateTime.now(), listOf(config)).getValue(slot).toInstant().toEpochMilli()
+        val now = ZonedDateTime.now()
+        val randomMinutes = settings.randomMinutes
+        val at = when (slot) {
+            PunchSlot.CLOCK_IN -> {
+                val base = ScheduleTime.nextOccurrence(now, config.hour, config.minute)
+                val stored = settings.scheduledAt(slot)
+                val storedAt = if (stored > 0) Instant.ofEpochMilli(stored).atZone(ZoneId.systemDefault()) else null
+                // Keep the minute already chosen for that day so reopening the app does not reshuffle it.
+                if (storedAt != null && !storedAt.isBefore(base) && !storedAt.isAfter(base.plusMinutes(randomMinutes.toLong())) && storedAt.isAfter(now)) storedAt
+                else ScheduleTime.withRandom(base, randomMinutes)
+            }
+            PunchSlot.CLOCK_OUT -> {
+                val derived = settings.derivedEveningAt
+                val derivedAt = if (derived > 0) Instant.ofEpochMilli(derived).atZone(ZoneId.systemDefault()) else null
+                if (derivedAt != null && derivedAt.isAfter(now.plusMinutes(1))) derivedAt
+                else {
+                    val base = ScheduleTime.nextOccurrence(now, config.hour, config.minute)
+                    val stored = settings.scheduledAt(slot)
+                    val storedAt = if (stored > 0) Instant.ofEpochMilli(stored).atZone(ZoneId.systemDefault()) else null
+                    if (storedAt != null && !storedAt.isBefore(base) && !storedAt.isAfter(base.plusMinutes(randomMinutes.toLong())) && storedAt.isAfter(now)) storedAt
+                    else ScheduleTime.withRandom(base, randomMinutes)
+                }
+            }
+        }
+        val millis = at.toInstant().toEpochMilli()
         return try {
             val showTask = PendingIntent.getActivity(context, 101, Intent(context, MainActivity::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             // ColorOS batches setExactAndAllowWhileIdle. Each alarm clock stays independently exact.
             context.getSystemService(AlarmManager::class.java)
-                .setAlarmClock(AlarmManager.AlarmClockInfo(at, showTask), pending(context, slot, at))
-            settings.setScheduledAt(slot, at)
+                .setAlarmClock(AlarmManager.AlarmClockInfo(millis, showTask), pending(context, slot, millis))
+            settings.setScheduledAt(slot, millis)
             true
         } catch (e: SecurityException) {
             cancel(context, slot)
@@ -158,6 +187,26 @@ object AlarmScheduler {
                 "The exact alarm could not be scheduled. Check the alarm permission and schedule settings.")
             false
         }
+    }
+
+    /** Evening time is derived from the actual morning success, not from the planned time. */
+    fun scheduleEveningFromSuccess(context: Context): Long? {
+        val settings = SettingsStore(context)
+        if (!settings.enabled || !settings.schedule(PunchSlot.CLOCK_OUT).enabled) return null
+        val derived = ScheduleTime.eveningFromSuccess(ZonedDateTime.now(), settings.randomMinutes).toInstant().toEpochMilli()
+        settings.derivedEveningAt = derived
+        schedule(context, PunchSlot.CLOCK_OUT)
+        RunLog.write(context, null, "EVENING_DERIVED",
+            "下班卡按上班成功时间计算：${Instant.ofEpochMilli(derived).atZone(ZoneId.systemDefault())}")
+        return derived
+    }
+
+    /** Battery-only report used on weekends and holidays; no task is started. */
+    fun reportNonWorkday(context: Context, slot: PunchSlot) {
+        val subject = if (slot == PunchSlot.CLOCK_IN) "Morning battery report" else "Evening battery report"
+        MailQueue.enqueue(context, subject,
+            "No task today (weekend or holiday). Battery status only; nothing was launched.")
+        RunLog.write(context, null, "HOLIDAY_REPORT", "${slot.label}：非工作日，已发送电量报告")
     }
 }
 
@@ -196,9 +245,10 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val settings = SettingsStore(context)
         val at = intent.getLongExtra("scheduledAt", 0)
+        val workday = WorkCalendar.isWorkday(LocalDate.now(), settings.extraSkipDates)
         if (intent.action?.startsWith("com.personal.autocheckin.RUN_EXTRA.") == true) {
             // The follow-up round never reschedules itself; a stale one is dropped after the window.
-            if (!settings.enabled || !settings.schedule(slot).enabled) return
+            if (!settings.enabled || !settings.schedule(slot).enabled || !workday) return
             val delay = System.currentTimeMillis() - at
             settings.lastAlarmPlanned = at
             settings.lastAlarmActual = System.currentTimeMillis()
@@ -209,7 +259,7 @@ class AlarmReceiver : BroadcastReceiver() {
             }
             try {
                 context.startForegroundService(Intent(context, CheckinService::class.java)
-                    .putExtra("source", "extra").putExtra("slot", slot.key))
+                    .putExtra("source", "extra").putExtra("slot", slot.key).putExtra("scheduledAt", at))
             } catch (e: Exception) {
                 RunLog.write(context, null, "START_ERROR", "${slot.label}：追加轮次启动失败：${e.javaClass.simpleName}")
                 MailQueue.enqueue(context, "${MailText.task(slot)}: start failed",
@@ -218,12 +268,17 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         if (!settings.enabled || !settings.schedule(slot).enabled || at == 0L || at != settings.scheduledAt(slot)) return
-        // Advance only this slot. Morning completion must not consume the evening alarm.
+        // Advance only this slot, so the other slot keeps its own schedule.
+        if (slot == PunchSlot.CLOCK_OUT) settings.derivedEveningAt = 0
         AlarmScheduler.schedule(context, slot)
         val delay = System.currentTimeMillis() - at
         settings.lastAlarmPlanned = at
         settings.lastAlarmActual = System.currentTimeMillis()
         RunLog.write(context, null, "ALARM", "${slot.label}：计划时间=$at；触发偏差=${delay}ms")
+        if (!workday) {
+            AlarmScheduler.reportNonWorkday(context, slot)
+            return
+        }
         if (delay !in 0..300_000L) {
             RunLog.write(context, null, "MISSED", "${slot.label}：闹钟偏差 ${delay / 1000} 秒，超过 5 分钟窗口，不补执行")
             MailQueue.enqueue(context, "${MailText.task(slot)}: missed",
@@ -232,7 +287,7 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         try {
             context.startForegroundService(Intent(context, CheckinService::class.java)
-                .putExtra("source", "alarm").putExtra("slot", slot.key))
+                .putExtra("source", "alarm").putExtra("slot", slot.key).putExtra("scheduledAt", at))
         } catch (e: Exception) {
             RunLog.write(context, null, "START_ERROR", "${slot.label}：前台服务启动失败：${e.javaClass.simpleName}")
             MailQueue.enqueue(context, "${MailText.task(slot)}: start failed",
@@ -243,7 +298,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
 class ScheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (SettingsStore(context).enabled) {
+        val settings = SettingsStore(context)
+        if (settings.enabled) {
             val ok = AlarmScheduler.schedule(context)
             RunLog.write(context, null, "RESCHEDULE", "${intent.action}，上下班任务重新调度${if (ok) "成功" else "失败：检查权限和时段配置"}")
         }

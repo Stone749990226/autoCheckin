@@ -18,18 +18,49 @@ class SettingsStore(context: Context) {
                 .putInt("clock_out.hour", 18).putInt("clock_out.minute", 0)
                 .remove("hour").remove("minute").remove("scheduledAt").commit()
         }
+        if (prefs.getInt("scheduleVersion", 0) < 3) {
+            // The evening slot now holds the fallback time; default 18:30 and drop times picked
+            // before the random model so the next schedule picks fresh random values.
+            prefs.edit().putInt("scheduleVersion", 3)
+                .putInt("clock_out.hour", 18).putInt("clock_out.minute", 30)
+                .remove("clock_in.scheduledAt").remove("clock_out.scheduledAt")
+                .remove("derivedEveningAt").commit()
+        }
     }
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
         set(value) { prefs.edit().putBoolean("enabled", value).commit() }
-    fun schedule(slot: PunchSlot) = PunchSchedule(slot, prefs.getBoolean("${slot.key}.enabled", true),
-        prefs.getInt("${slot.key}.hour", slot.defaultHour), prefs.getInt("${slot.key}.minute", slot.defaultMinute))
+    fun schedule(slot: PunchSlot): PunchSchedule = PunchSchedule(
+        slot,
+        prefs.getBoolean("${slot.key}.enabled", true),
+        prefs.getInt("${slot.key}.hour", slot.defaultHour),
+        prefs.getInt("${slot.key}.minute", slot.defaultMinute),
+    )
     val schedules: List<PunchSchedule> get() = PunchSlot.entries.map(::schedule)
     fun saveSchedule(schedule: PunchSchedule) {
         val prefix = schedule.slot.key
         prefs.edit().putBoolean("$prefix.enabled", schedule.enabled)
             .putInt("$prefix.hour", schedule.hour).putInt("$prefix.minute", schedule.minute).commit()
     }
+
+    /** Random offset window shared by both slots, in minutes. */
+    var randomMinutes: Int
+        get() = prefs.getInt("randomMinutes", ScheduleTime.DEFAULT_RANDOM_MINUTES)
+        set(value) { prefs.edit().putInt("randomMinutes", value.coerceIn(0, 30)).commit() }
+
+    /** Extra dates to skip besides weekends and statutory holidays, one yyyy-MM-dd per line. */
+    val extraSkipDates: Set<java.time.LocalDate>
+        get() = prefs.getString("extraSkipDates", "")!!.lines()
+            .map(String::trim).filter(String::isNotEmpty)
+            .mapNotNull { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }.toSet()
+    fun saveExtraSkipDates(dates: List<java.time.LocalDate>) {
+        prefs.edit().putString("extraSkipDates", dates.joinToString("\n") { it.toString() }).commit()
+    }
+
+    /** Evening time derived from a detected morning success; 0 when none is pending. */
+    var derivedEveningAt: Long
+        get() = prefs.getLong("derivedEveningAt", 0)
+        set(value) { prefs.edit().putLong("derivedEveningAt", value).commit() }
     fun scheduledAt(slot: PunchSlot): Long = prefs.getLong("${slot.key}.scheduledAt", 0)
     fun setScheduledAt(slot: PunchSlot, value: Long) {
         prefs.edit().putLong("${slot.key}.scheduledAt", value).commit()

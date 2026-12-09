@@ -54,6 +54,7 @@ class CheckinService : Service() {
     private var started = false
     private var observing = false
     private var roundStartedAt = 0L
+    private var runScheduledAt = 0L
     private var launchedAt = 0L
     private lateinit var keywords: List<String>
     private lateinit var clickConfig: ClickConfig
@@ -82,6 +83,7 @@ class CheckinService : Service() {
         val source = intent?.getStringExtra("source") ?: "unknown"
         // The evening follow-up alarm runs exactly one round, not another four.
         extraRound = source == "extra"
+        runScheduledAt = intent?.getLongExtra("scheduledAt", 0L) ?: 0L
         tracker = AttemptTracker(if (extraRound) 1 else RetryPlan.ROUNDS)
         try {
             val notification = notification("Preparing…", ongoing = true)
@@ -306,12 +308,14 @@ class CheckinService : Service() {
             }
         }
         val followUp = when {
-            // One single follow-up round for the evening slot when the four rounds end unconfirmed.
-            !extraRound && outcome == RunOutcome.UNCONFIRMED && slot == PunchSlot.CLOCK_OUT ->
-                AlarmScheduler.scheduleExtra(this, slot)
+            // One follow-up round an hour after the evening alarm that ended unconfirmed.
+            !extraRound && outcome == RunOutcome.UNCONFIRMED && slot == PunchSlot.CLOCK_OUT && runScheduledAt > 0 ->
+                AlarmScheduler.scheduleExtra(this, slot, runScheduledAt)
             success || outcome == RunOutcome.CANCELLED -> { AlarmScheduler.cancelExtra(this, slot); null }
             else -> null
         }
+        // The evening slot is derived from the detected morning success, not from the plan.
+        if (success && slot == PunchSlot.CLOCK_IN) AlarmScheduler.scheduleEveningFromSuccess(this)
         val mailBody = buildString {
             appendLine("Run: $runId")
             appendLine("Task: ${MailText.task(slot)}")
