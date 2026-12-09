@@ -399,7 +399,7 @@ class MainActivity : Activity() {
     private fun editRandomMinutes() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
-            setText(settings.randomMinutes.toString())
+            setText(String.format(Locale.CHINA, "%d", settings.randomMinutes))
             setSelection(text.length)
         }
         AlertDialog.Builder(this).setTitle("随机分钟（0–30）")
