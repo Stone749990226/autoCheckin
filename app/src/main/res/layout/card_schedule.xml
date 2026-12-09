@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_card"
+    android:padding="@dimen/spacing_base"
+    android:layout_marginBottom="@dimen/spacing_base"
+    android:elevation="@dimen/card_elevation">
+
+    <!-- 标题（包含图标和InfoIcon） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <ImageView
+            android:layout_width="@dimen/icon_feature"
+            android:layout_height="@dimen/icon_feature"
+            android:src="@drawable/ic_clock_in"
+            android:contentDescription="打卡时段"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="打卡时段"
+            android:textSize="@dimen/text_heading"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary" />
+
+        <ImageView
+            android:id="@+id/schedule_info"
+            android:layout_width="@dimen/icon_info"
+            android:layout_height="@dimen/icon_info"
+            android:src="@drawable/ic_info"
+            android:background="@drawable/bg_info_icon"
+            android:padding="@dimen/spacing_xs"
+            android:contentDescription="点击查看说明"
+            android:layout_marginStart="@dimen/spacing_sm" />
+
+    </LinearLayout>
+
+    <!-- 上班卡 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <Switch
+            android:id="@+id/clock_in_enabled"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
+            android:text="@string/clock_in"
+            android:textSize="@dimen/text_body"
+            android:layout_marginEnd="@dimen/spacing_md" />
+
+        <Button
+            android:id="@+id/clock_in_time"
+            android:layout_width="120dp"
+            android:layout_height="40dp"
+            android:text="@string/clock_in_default"
+            android:textSize="@dimen/text_body"
+            android:background="@drawable/bg_button_secondary"
+            android:textColor="@color/button_text_secondary" />
+
+    </LinearLayout>
+
+    <!-- 下班卡 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="@dimen/spacing_base">
+
+        <Switch
+            android:id="@+id/clock_out_enabled"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="48dp"
+            android:text="@string/clock_out"
+            android:textSize="@dimen/text_body"
+            android:layout_marginEnd="@dimen/spacing_md" />
+
+        <Button
+            android:id="@+id/clock_out_time"
+            android:layout_width="120dp"
+            android:layout_height="40dp"
+            android:text="@string/clock_out_default"
+            android:textSize="@dimen/text_body"
+            android:background="@drawable/bg_button_secondary"
+            android:textColor="@color/button_text_secondary" />
+
+    </LinearLayout>
+
+    <!-- 随机分钟按钮 -->
+    <Button
+        android:id="@+id/random_minutes"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height"
+        android:text="@string/main_text_20"
+        android:textSize="@dimen/text_body"
+        android:textColor="@color/text_white"
+        android:background="@drawable/bg_button_primary" />
+
+</LinearLayout>

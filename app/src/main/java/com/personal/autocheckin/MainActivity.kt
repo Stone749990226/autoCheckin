@@ -18,6 +18,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -49,6 +50,10 @@ class MainActivity : Activity() {
         backfillLastAlarm()
         setContentView(R.layout.activity_main)
         WindowCompat.applyInsets(findViewById<View>(R.id.root))
+
+        // Setup info icons
+        setupInfoIcons()
+
         findViewById<Switch>(R.id.enabled).setOnCheckedChangeListener { _, enabled ->
             if (!updating) {
                 if (enabled) {
@@ -190,12 +195,11 @@ class MainActivity : Activity() {
         updating = false
         val next = PunchSlot.entries.joinToString("\n") { slot ->
             val at = settings.scheduledAt(slot)
-            val nextTime = if (!settings.schedule(slot).enabled) "已停用"
+            val nextTime = if (!settings.schedule(slot).enabled) "已关闭"
                 else if (settings.enabled && at > 0 && Permissions.exact(this)) {
                     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-                } else "尚未安排"
-            val kind = if (slot == PunchSlot.CLOCK_IN) "基准" else "兜底"
-            "${slot.label}下次：$nextTime（$kind ${timeLabel(slot)} + 随机 ≤${settings.randomMinutes} 分钟）"
+                } else "未安排"
+            "${slot.label}　$nextTime"
         }
         val run = CheckinService.current
         val running = run != null
@@ -215,56 +219,52 @@ class MainActivity : Activity() {
         }
         val state = when {
             run != null -> "正在执行${run.slot.label}"
-            !settings.enabled -> "总开关已停用"
-            settings.schedules.none { it.enabled } -> "未开启任何时段"
-            missing.isNotEmpty() -> "已启用，但运行条件不齐"
-            else -> "已启用，等待闹钟"
+            !settings.enabled -> "已关闭，不会自动打卡"
+            settings.schedules.none { it.enabled } -> "两个时段都已关闭"
+            missing.isNotEmpty() -> "权限未配齐，可能打卡失败"
+            else -> "一切正常，等待打卡"
         }
         val late = planned > 0 && actual > planned + 300_000L
         val lastAlarm = if (planned > 0 && actual > 0) {
             val plannedText = Instant.ofEpochMilli(planned).atZone(ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
-            val actualText = Instant.ofEpochMilli(actual).atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("HH:mm"))
-            "上次闹钟：$plannedText → 实际 $actualText（${delayText(actual - planned)}）"
-        } else "上次闹钟：无记录"
+            if (late) "上次闹钟　$plannedText 迟到 ${delayText(actual - planned)}"
+            else "上次闹钟　$plannedText 准时"
+        } else "上次闹钟　无记录"
         val probeText = if (probePlanned > 0 && probeActual > 0) {
-            val fmt = DateTimeFormatter.ofPattern("HH:mm:ss")
-            val p = Instant.ofEpochMilli(probePlanned).atZone(ZoneId.systemDefault()).format(fmt)
-            val a = Instant.ofEpochMilli(probeActual).atZone(ZoneId.systemDefault()).format(fmt)
-            "上次诊断：$p → 实际 $a（${delayText(probeActual - probePlanned)}）"
-        } else "上次诊断：无记录"
-        findViewById<Button>(R.id.random_minutes).text = "随机分钟：${settings.randomMinutes}（点击修改）"
+            val p = Instant.ofEpochMilli(probePlanned).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))
+            "上次诊断　$p ${delayText(probeActual - probePlanned)}"
+        } else null
+        findViewById<Button>(R.id.random_minutes).text = "随机延后：0–${settings.randomMinutes} 分钟"
         val today = java.time.LocalDate.now()
         val todayText = when {
-            WorkCalendar.isWorkday(today, settings.extraSkipDates) -> "今天：工作日"
-            WorkCalendar.isHoliday(today) -> "今天：法定节假日，不打卡，只发电量报告"
-            else -> "今天：周末，不打卡，只发电量报告"
+            WorkCalendar.isWorkday(today, settings.extraSkipDates) -> "今天是工作日，照常打卡"
+            WorkCalendar.isHoliday(today) -> "今天是法定节假日，不打卡"
+            else -> "今天是周末，不打卡"
         }
         val derivedText = settings.derivedEveningAt.takeIf { it > 0 }?.let {
-            "下班卡按上班成功 + 8 小时推算：" + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
-                .format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
-        } ?: "下班卡：上班成功后按 8 小时推算，未成功则用兜底时间"
+            "下班时间已按今天上班打卡成功的时间算好：" + Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
+                .format(DateTimeFormatter.ofPattern("HH:mm"))
+        } ?: "下班时间会在上班打卡成功后自动算好"
         findViewById<TextView>(R.id.status).text = buildString {
             append(todayText)
-            append("\n")
+            append("\n\n")
             append(next)
-            append("\n")
-            append(lastAlarm)
-            append("\n")
-            append(probeText)
-            append("\n")
+            append("\n\n")
             append(derivedText)
-            append("\n状态：")
+            append("\n\n")
+            append(lastAlarm)
+            if (probeText != null) { append("\n"); append(probeText) }
+            append("\n\n")
             append(state)
-            if (late) append("\n⚠ 上次闹钟迟到，检查厂商耗电管理与自启动")
+            if (late) append("\n⚠ 闹钟迟到了，请检查手机的后台与省电设置")
         }
         findViewById<TextView>(R.id.permissions).text = listOf(
             "精确闹钟" to Permissions.exact(this), "通知" to Permissions.notifications(this),
-            "Doze 豁免（标准 API）" to Permissions.battery(this), "无障碍已连接" to (CheckinAccessibilityService.connected != null),
+            "电池优化豁免" to Permissions.battery(this), "无障碍服务" to (CheckinAccessibilityService.connected != null),
             "设备管理员" to Permissions.deviceAdmin(this), "已安装钉钉" to Permissions.installed(this),
-        ).joinToString("\n") { (label, granted) -> "${if (granted) "✓" else "○"} $label" } +
-            "\n· 厂商耗电管理 / 自启动 / 后台弹出：App 无法读取，需在系统设置确认"
+        ).joinToString("\n") { (label, granted) -> "${if (granted) "✓" else "○"} $label" }
         findViewById<Button>(R.id.stop_run).isEnabled = running
         findViewById<Button>(R.id.test_full).isEnabled = !running
         findViewById<Button>(R.id.test_launch).isEnabled = !running
@@ -297,6 +297,18 @@ class MainActivity : Activity() {
             seconds < 60 -> "延迟 $seconds 秒"
             seconds < 3600 -> "延迟 ${seconds / 60} 分钟"
             else -> "延迟 ${seconds / 3600} 小时 ${seconds % 3600 / 60} 分钟"
+        }
+    }
+
+    private fun setupInfoIcons() {
+        // Schedule info
+        findViewById<ImageView>(R.id.schedule_info)?.setOnClickListener {
+            showMessage("打卡规则说明", getString(R.string.schedule_hint))
+        }
+
+        // Permissions info
+        findViewById<ImageView>(R.id.permissions_info)?.setOnClickListener {
+            showMessage("厂商后台与启动管理", getString(R.string.main_text_17))
         }
     }
 

@@ -11,6 +11,7 @@ import android.os.Looper
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.Switch
 import android.widget.TextView
 
@@ -33,6 +34,10 @@ class MailActivity : Activity() {
         setContentView(R.layout.activity_mail)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         WindowCompat.applyInsets(findViewById<android.view.View>(R.id.mail_root), includeIme = true)
+
+        // Setup info icons
+        setupInfoIcons()
+
         settings = MailSettings(this)
         findViewById<EditText>(R.id.mail_sender).setText(settings.sender)
         findViewById<EditText>(R.id.mail_recipient).setText(settings.recipient)
@@ -89,6 +94,24 @@ class MailActivity : Activity() {
         findViewById<EditText>(R.id.mail_secret).setHint(if (settings.hasSecret) R.string.mail_secret_saved else R.string.mail_secret_hint)
     }
     private fun message(text: String) { AlertDialog.Builder(this).setMessage(text).setPositiveButton("知道了", null).show() }
+
+    private fun setupInfoIcons() {
+        // Mail intro info
+        findViewById<ImageView>(R.id.mail_intro_info)?.setOnClickListener {
+            message(getString(R.string.mail_intro))
+        }
+
+        // Mail secret info
+        findViewById<ImageView>(R.id.mail_secret_info)?.setOnClickListener {
+            message(getString(R.string.mail_secret) + "\n\n" + getString(R.string.mail_secret_hint))
+        }
+
+        // Mail limitations info
+        findViewById<ImageView>(R.id.mail_limitations_info)?.setOnClickListener {
+            message(getString(R.string.mail_limitations))
+        }
+    }
+
     override fun onResume() { super.onResume(); main.post(refresh) }
     override fun onPause() { main.removeCallbacks(refresh); super.onPause() }
 }

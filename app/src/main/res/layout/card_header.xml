@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_card"
+    android:padding="@dimen/spacing_base"
+    android:layout_marginBottom="@dimen/spacing_base"
+    android:elevation="@dimen/card_elevation">
+
+    <!-- App 标题 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/main_text_1"
+        android:textSize="@dimen/text_title"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:gravity="center" />
+
+    <!-- 副标题说明 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/main_text_2"
+        android:textSize="@dimen/text_caption"
+        android:textColor="@color/text_secondary"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:gravity="center" />
+
+    <!-- 总开关 -->
+    <Switch
+        android:id="@+id/enabled"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="@string/main_text_3"
+        android:textSize="@dimen/text_body"
+        android:layout_marginTop="@dimen/spacing_base" />
+
+</LinearLayout>

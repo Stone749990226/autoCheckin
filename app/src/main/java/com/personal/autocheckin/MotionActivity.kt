@@ -13,6 +13,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.RadioGroup
 
@@ -29,6 +30,10 @@ class MotionActivity : Activity() {
         WindowCompat.applyInsets(findViewById<android.view.View>(R.id.motion_root))
         settings = MotionSettings(this)
         MotionService.createChannel(this)
+
+        // Setup info icons
+        setupInfoIcons()
+
         findViewById<RadioGroup>(R.id.motion_sensitivity).apply {
             check(if (settings.sensitive) R.id.motion_sensitive else R.id.motion_robust)
             setOnCheckedChangeListener { _, checked ->
@@ -143,6 +148,32 @@ class MotionActivity : Activity() {
         handler.post(refresh)
     }
     override fun onPause() { handler.removeCallbacks(refresh); super.onPause() }
+
+    private fun setupInfoIcons() {
+        // Motion intro info
+        findViewById<ImageView>(R.id.motion_intro_info)?.setOnClickListener {
+            AlertDialog.Builder(this).setTitle("防移动监测说明").setMessage(getString(R.string.motion_intro))
+                .setPositiveButton("知道了", null).show()
+        }
+
+        // Motion sensitivity info
+        findViewById<ImageView>(R.id.motion_sensitivity_info)?.setOnClickListener {
+            AlertDialog.Builder(this).setTitle("灵敏度选择").setMessage("灵敏：拿起/倾斜或显著移动（推荐）\n\n稳健：仅显著移动，减少误报")
+                .setPositiveButton("知道了", null).show()
+        }
+
+        // Motion acceleration info
+        findViewById<ImageView>(R.id.motion_acceleration_info)?.setOnClickListener {
+            AlertDialog.Builder(this).setTitle("低频加速度检测").setMessage(getString(R.string.motion_acceleration_help))
+                .setPositiveButton("知道了", null).show()
+        }
+
+        // Motion notes info
+        findViewById<ImageView>(R.id.motion_notes_info)?.setOnClickListener {
+            AlertDialog.Builder(this).setTitle("使用说明").setMessage(getString(R.string.motion_notes))
+                .setPositiveButton("知道了", null).show()
+        }
+    }
 }
 
 class MotionRestoreReceiver : BroadcastReceiver() {

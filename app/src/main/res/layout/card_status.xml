@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_card"
+    android:padding="@dimen/spacing_base"
+    android:layout_marginBottom="@dimen/spacing_base"
+    android:elevation="@dimen/card_elevation">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="状态信息"
+        android:textSize="@dimen/text_heading"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:layout_marginBottom="@dimen/spacing_md" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:id="@+id/status"
+        android:textSize="@dimen/text_caption"
+        android:textColor="@color/text_primary"
+        android:textIsSelectable="true"
+        android:lineSpacingExtra="@dimen/spacing_sm" />
+
+</LinearLayout>

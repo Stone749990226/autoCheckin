@@ -54,13 +54,23 @@ class CoreTest {
         assertEquals(base, ScheduleTime.withRandom(base, 0))
     }
 
-    @Test fun eveningIsAtLeastEightHoursAfterTheDetectedSuccess() {
-        val success = ZonedDateTime.parse("2026-12-09T08:31:05+08:00[Asia/Shanghai]")
+    @Test fun eveningTakesTheLaterOfEightHoursAndTheConfiguredTime() {
         val random = kotlin.random.Random(3)
+        // Eight-hour mark (16:32) is earlier than the configured 18:30, so the配置时间 wins.
+        val early = ZonedDateTime.parse("2026-12-09T08:31:05+08:00[Asia/Shanghai]")
         repeat(20) {
-            val evening = ScheduleTime.eveningFromSuccess(success, 10, random)
-            assertFalse(evening.isBefore(success.plusHours(8).plusMinutes(1)))
-            assertFalse(evening.isAfter(success.plusHours(8).plusMinutes(11)))
+            val evening = ScheduleTime.eveningFromSuccess(early, 18, 30, 10, random)
+            val base = ZonedDateTime.parse("2026-12-09T18:30+08:00[Asia/Shanghai]")
+            assertFalse(evening.isBefore(base))
+            assertFalse(evening.isAfter(base.plusMinutes(10)))
+        }
+        // A late morning punch pushes the eight-hour mark past 18:30, so it wins instead.
+        val late = ZonedDateTime.parse("2026-12-09T11:20:00+08:00[Asia/Shanghai]")
+        repeat(20) {
+            val evening = ScheduleTime.eveningFromSuccess(late, 18, 30, 10, random)
+            val base = ZonedDateTime.parse("2026-12-09T19:21+08:00[Asia/Shanghai]")
+            assertFalse(evening.isBefore(base))
+            assertFalse(evening.isAfter(base.plusMinutes(10)))
         }
     }
 

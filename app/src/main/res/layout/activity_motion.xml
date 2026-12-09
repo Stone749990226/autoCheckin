@@ -1,19 +1,299 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/motion_root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_title" android:textSize="26sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_intro" android:layout_marginTop="12dp" />
-        <RadioGroup android:id="@+id/motion_sensitivity" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <RadioButton android:id="@+id/motion_sensitive" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_sensitive" />
-            <RadioButton android:id="@+id/motion_robust" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_robust" />
-        </RadioGroup>
-        <CheckBox android:id="@+id/motion_acceleration" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_acceleration" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_acceleration_help" android:textSize="13sp" />
-        <Button android:id="@+id/motion_arm" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_arm" android:layout_marginTop="12dp" />
-        <Button android:id="@+id/motion_test" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_test" />
-        <Button android:id="@+id/motion_pause" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_pause" />
-        <Button android:id="@+id/motion_mail" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_title" />
-        <TextView android:id="@+id/motion_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textIsSelectable="true" android:layout_marginTop="12dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/motion_notes" android:layout_marginTop="16dp" />
+    android:id="@+id/motion_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_base">
+
+        <!-- 标题卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_feature"
+                    android:layout_height="@dimen/icon_feature"
+                    android:src="@drawable/ic_motion"
+                    android:contentDescription="防移动"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/motion_title"
+                    android:textSize="@dimen/text_heading"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary" />
+
+                <ImageView
+                    android:id="@+id/motion_intro_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/motion_intro"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_secondary" />
+
+        </LinearLayout>
+
+        <!-- 配置卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="灵敏度"
+                    android:textSize="@dimen/text_body"
+                    android:textColor="@color/text_primary" />
+
+                <ImageView
+                    android:id="@+id/motion_sensitivity_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <RadioGroup
+                android:id="@+id/motion_sensitivity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <RadioButton
+                    android:id="@+id/motion_sensitive"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/motion_sensitive"
+                    android:textSize="@dimen/text_body"
+                    android:padding="@dimen/spacing_md" />
+
+                <RadioButton
+                    android:id="@+id/motion_robust"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/motion_robust"
+                    android:textSize="@dimen/text_body"
+                    android:padding="@dimen/spacing_md" />
+
+            </RadioGroup>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <CheckBox
+                    android:id="@+id/motion_acceleration"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="@string/motion_acceleration"
+                    android:textSize="@dimen/text_body"
+                    android:padding="@dimen/spacing_md" />
+
+                <ImageView
+                    android:id="@+id/motion_acceleration_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- 操作卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <Button
+                android:id="@+id/motion_arm"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height"
+                android:text="@string/motion_arm"
+                android:textSize="@dimen/text_body"
+                android:textColor="@color/text_white"
+                android:background="@drawable/bg_button_primary"
+                android:layout_marginBottom="@dimen/spacing_sm" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="@dimen/spacing_sm">
+
+                <Button
+                    android:id="@+id/motion_test"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="@dimen/button_height_small"
+                    android:text="@string/motion_test"
+                    android:textSize="13sp"
+                    android:textColor="@color/button_text_secondary"
+                    android:background="@drawable/bg_button_secondary"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <Button
+                    android:id="@+id/motion_pause"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="@dimen/button_height_small"
+                    android:text="@string/motion_pause"
+                    android:textSize="13sp"
+                    android:textColor="@color/text_white"
+                    android:background="@drawable/bg_button_danger"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/motion_mail"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height_small"
+                android:text="@string/mail_title"
+                android:textSize="13sp"
+                android:textColor="@color/button_text_secondary"
+                android:background="@drawable/bg_button_secondary" />
+
+        </LinearLayout>
+
+        <!-- 状态卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="监测状态"
+                android:textSize="@dimen/text_heading"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary"
+                android:layout_marginBottom="@dimen/spacing_md" />
+
+            <TextView
+                android:id="@+id/motion_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_primary"
+                android:textIsSelectable="true"
+                android:lineSpacingExtra="@dimen/spacing_xs" />
+
+        </LinearLayout>
+
+        <!-- 使用说明卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="使用说明"
+                    android:textSize="@dimen/text_heading"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary" />
+
+                <ImageView
+                    android:id="@+id/motion_notes_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="点击左上方信息图标查看详细说明"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_secondary"
+                android:gravity="center" />
+
+        </LinearLayout>
+
     </LinearLayout>
+
 </ScrollView>

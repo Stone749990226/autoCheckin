@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_card"
+    android:padding="@dimen/spacing_base"
+    android:elevation="@dimen/card_elevation">
+
+    <!-- 标题 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <ImageView
+            android:layout_width="@dimen/icon_feature"
+            android:layout_height="@dimen/icon_feature"
+            android:src="@drawable/ic_permissions"
+            android:contentDescription="权限"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/main_text_10"
+            android:textSize="@dimen/text_heading"
+            android:textStyle="bold"
+            android:textColor="@color/text_primary" />
+
+        <ImageView
+            android:id="@+id/permissions_info"
+            android:layout_width="@dimen/icon_info"
+            android:layout_height="@dimen/icon_info"
+            android:src="@drawable/ic_info"
+            android:background="@drawable/bg_info_icon"
+            android:padding="@dimen/spacing_xs"
+            android:contentDescription="点击查看说明"
+            android:layout_marginStart="@dimen/spacing_sm" />
+
+    </LinearLayout>
+
+    <!-- 权限状态 -->
+    <TextView
+        android:id="@+id/permissions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="@dimen/text_caption"
+        android:textColor="@color/text_primary"
+        android:layout_marginBottom="@dimen/spacing_md"
+        android:lineSpacingExtra="@dimen/spacing_xs" />
+
+    <!-- 权限按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/exact"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_11"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/notification"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_12"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/battery"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_13"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/vendor_power"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_18"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/accessibility"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_14"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/admin"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_15"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginBottom="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/app_settings"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_16"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary" />
+
+    </LinearLayout>
+
+</LinearLayout>

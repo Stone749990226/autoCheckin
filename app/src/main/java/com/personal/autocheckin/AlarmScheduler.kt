@@ -189,11 +189,14 @@ object AlarmScheduler {
         }
     }
 
-    /** Evening time is derived from the actual morning success, not from the planned time. */
+    /** Evening time: later of (morning success + 8 h 1 min) and the configured time, then random. */
     fun scheduleEveningFromSuccess(context: Context): Long? {
         val settings = SettingsStore(context)
-        if (!settings.enabled || !settings.schedule(PunchSlot.CLOCK_OUT).enabled) return null
-        val derived = ScheduleTime.eveningFromSuccess(ZonedDateTime.now(), settings.randomMinutes).toInstant().toEpochMilli()
+        val config = settings.schedule(PunchSlot.CLOCK_OUT)
+        if (!settings.enabled || !config.enabled) return null
+        val derived = ScheduleTime.eveningFromSuccess(
+            ZonedDateTime.now(), config.hour, config.minute, settings.randomMinutes,
+        ).toInstant().toEpochMilli()
         settings.derivedEveningAt = derived
         schedule(context, PunchSlot.CLOCK_OUT)
         RunLog.write(context, null, "EVENING_DERIVED",

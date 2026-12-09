@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_card"
+    android:padding="@dimen/spacing_base"
+    android:layout_marginBottom="@dimen/spacing_base"
+    android:elevation="@dimen/card_elevation">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="操作"
+        android:textSize="@dimen/text_heading"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:layout_marginBottom="@dimen/spacing_base" />
+
+    <!-- 主要操作按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <Button
+            android:id="@+id/test_launch"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height"
+            android:text="@string/main_text_5"
+            android:textSize="13sp"
+            android:textColor="@color/text_white"
+            android:background="@drawable/bg_button_primary"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/test_full"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height"
+            android:text="@string/main_text_6"
+            android:textSize="13sp"
+            android:textColor="@color/text_white"
+            android:background="@drawable/bg_button_primary"
+            android:layout_marginStart="@dimen/spacing_sm" />
+
+    </LinearLayout>
+
+    <!-- 次要操作按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="@dimen/spacing_md">
+
+        <Button
+            android:id="@+id/stop_run"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_7"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/logs"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_8"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginStart="@dimen/spacing_sm" />
+
+    </LinearLayout>
+
+    <!-- 诊断和设置 -->
+    <Button
+        android:id="@+id/probe_alarm"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/button_height_small"
+        android:text="@string/main_text_19"
+        android:textSize="13sp"
+        android:textColor="@color/button_text_secondary"
+        android:background="@drawable/bg_button_secondary"
+        android:layout_marginBottom="@dimen/spacing_sm" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/mail_settings"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/mail_title"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/motion_settings"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/motion_title"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginStart="@dimen/spacing_sm"
+            android:layout_marginEnd="@dimen/spacing_sm" />
+
+        <Button
+            android:id="@+id/advanced"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="@dimen/button_height_small"
+            android:text="@string/main_text_9"
+            android:textSize="13sp"
+            android:textColor="@color/button_text_secondary"
+            android:background="@drawable/bg_button_secondary"
+            android:layout_marginStart="@dimen/spacing_sm" />
+
+    </LinearLayout>
+
+</LinearLayout>

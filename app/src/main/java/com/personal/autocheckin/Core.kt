@@ -151,10 +151,18 @@ object ScheduleTime {
         return base.plusSeconds(random.nextLong(randomMinutes * 60L + 1))
     }
 
-    /** Evening time derived from the detected morning success: 8 h, 1 min safety, then random. */
-    fun eveningFromSuccess(successAt: ZonedDateTime, randomMinutes: Int,
-                           random: kotlin.random.Random = kotlin.random.Random.Default): ZonedDateTime =
-        withRandom(successAt.plusHours(8).plusMinutes(1), randomMinutes, random)
+    /**
+     * Evening time: the later of the eight-hour mark after the detected morning success
+     * (plus one safety minute) and the configured fallback time, then a random offset.
+     */
+    fun eveningFromSuccess(successAt: ZonedDateTime, hour: Int, minute: Int, randomMinutes: Int,
+                           random: kotlin.random.Random = kotlin.random.Random.Default): ZonedDateTime {
+        require(hour in 0..23 && minute in 0..59)
+        val eightHours = successAt.plusHours(8).plusMinutes(1).withSecond(0).withNano(0)
+        val configured = successAt.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
+        val base = if (configured.isAfter(eightHours)) configured else eightHours
+        return withRandom(base, randomMinutes, random)
+    }
 
     /** Follow-up round after an unconfirmed evening run, one hour after its original alarm. */
     fun extraAfter(alarmAtMillis: Long, delayMinutes: Long): Long = alarmAtMillis + delayMinutes * 60_000L

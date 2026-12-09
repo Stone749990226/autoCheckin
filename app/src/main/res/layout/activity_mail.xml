@@ -1,21 +1,308 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/mail_root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_title" android:textSize="26sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_intro" />
-        <Switch android:id="@+id/mail_enabled" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/mail_enabled" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_sender" android:labelFor="@id/mail_sender" />
-        <EditText android:id="@+id/mail_sender" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textEmailAddress" android:importantForAutofill="no" android:singleLine="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_recipient" android:labelFor="@id/mail_recipient" />
-        <EditText android:id="@+id/mail_recipient" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textEmailAddress" android:importantForAutofill="no" android:singleLine="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_secret" android:labelFor="@id/mail_secret" />
-        <EditText android:id="@+id/mail_secret" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" android:hint="@string/mail_secret_hint" android:importantForAutofill="no" android:saveEnabled="false" android:singleLine="true" />
-        <Switch android:id="@+id/mail_battery" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/mail_battery" />
-        <Button android:id="@+id/mail_save" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_save" />
-        <Button android:id="@+id/mail_test" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_test" />
-        <Button android:id="@+id/mail_retry" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_retry" />
-        <Button android:id="@+id/mail_clear" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/mail_clear" />
-        <TextView android:id="@+id/mail_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:textIsSelectable="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/mail_limitations" />
+    android:id="@+id/mail_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_base">
+
+        <!-- 标题卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <ImageView
+                    android:layout_width="@dimen/icon_feature"
+                    android:layout_height="@dimen/icon_feature"
+                    android:src="@drawable/ic_mail"
+                    android:contentDescription="邮件"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/mail_title"
+                    android:textSize="@dimen/text_heading"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary" />
+
+                <ImageView
+                    android:id="@+id/mail_intro_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/mail_enabled"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/mail_enabled"
+                android:textSize="@dimen/text_body" />
+
+        </LinearLayout>
+
+        <!-- 配置卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/mail_sender"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_secondary"
+                android:layout_marginBottom="@dimen/spacing_xs"
+                android:labelFor="@id/mail_sender" />
+
+            <EditText
+                android:id="@+id/mail_sender"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textEmailAddress"
+                android:importantForAutofill="no"
+                android:singleLine="true"
+                android:padding="@dimen/spacing_md"
+                android:textSize="@dimen/text_body"
+                android:layout_marginBottom="@dimen/spacing_md" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/mail_recipient"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_secondary"
+                android:layout_marginBottom="@dimen/spacing_xs"
+                android:labelFor="@id/mail_recipient" />
+
+            <EditText
+                android:id="@+id/mail_recipient"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textEmailAddress"
+                android:importantForAutofill="no"
+                android:singleLine="true"
+                android:padding="@dimen/spacing_md"
+                android:textSize="@dimen/text_body"
+                android:layout_marginBottom="@dimen/spacing_md" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/mail_secret"
+                    android:textSize="@dimen/text_caption"
+                    android:textColor="@color/text_secondary"
+                    android:labelFor="@id/mail_secret" />
+
+                <ImageView
+                    android:id="@+id/mail_secret_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/mail_secret"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="textPassword"
+                android:hint="@string/mail_secret_hint"
+                android:importantForAutofill="no"
+                android:saveEnabled="false"
+                android:singleLine="true"
+                android:padding="@dimen/spacing_md"
+                android:textSize="@dimen/text_body"
+                android:layout_marginBottom="@dimen/spacing_md" />
+
+            <Switch
+                android:id="@+id/mail_battery"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:text="@string/mail_battery"
+                android:textSize="@dimen/text_body" />
+
+        </LinearLayout>
+
+        <!-- 操作卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <Button
+                android:id="@+id/mail_save"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height"
+                android:text="@string/mail_save"
+                android:textSize="@dimen/text_body"
+                android:textColor="@color/text_white"
+                android:background="@drawable/bg_button_primary"
+                android:layout_marginBottom="@dimen/spacing_sm" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="@dimen/spacing_sm">
+
+                <Button
+                    android:id="@+id/mail_test"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="@dimen/button_height_small"
+                    android:text="@string/mail_test"
+                    android:textSize="13sp"
+                    android:textColor="@color/button_text_secondary"
+                    android:background="@drawable/bg_button_secondary"
+                    android:layout_marginEnd="@dimen/spacing_sm" />
+
+                <Button
+                    android:id="@+id/mail_retry"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="@dimen/button_height_small"
+                    android:text="@string/mail_retry"
+                    android:textSize="13sp"
+                    android:textColor="@color/button_text_secondary"
+                    android:background="@drawable/bg_button_secondary"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/mail_clear"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/button_height_small"
+                android:text="@string/mail_clear"
+                android:textSize="13sp"
+                android:textColor="@color/text_white"
+                android:background="@drawable/bg_button_danger" />
+
+        </LinearLayout>
+
+        <!-- 状态卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:layout_marginBottom="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="状态"
+                android:textSize="@dimen/text_heading"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary"
+                android:layout_marginBottom="@dimen/spacing_md" />
+
+            <TextView
+                android:id="@+id/mail_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_primary"
+                android:textIsSelectable="true"
+                android:lineSpacingExtra="@dimen/spacing_xs" />
+
+        </LinearLayout>
+
+        <!-- 说明卡片 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/spacing_base"
+            android:elevation="@dimen/card_elevation">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="@dimen/spacing_md">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="使用说明"
+                    android:textSize="@dimen/text_heading"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary" />
+
+                <ImageView
+                    android:id="@+id/mail_limitations_info"
+                    android:layout_width="@dimen/icon_info"
+                    android:layout_height="@dimen/icon_info"
+                    android:src="@drawable/ic_info"
+                    android:background="@drawable/bg_info_icon"
+                    android:padding="@dimen/spacing_xs"
+                    android:contentDescription="点击查看说明"
+                    android:layout_marginStart="@dimen/spacing_sm" />
+
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="点击左上方信息图标查看详细说明"
+                android:textSize="@dimen/text_caption"
+                android:textColor="@color/text_secondary"
+                android:gravity="center" />
+
+        </LinearLayout>
+
     </LinearLayout>
+
 </ScrollView>
