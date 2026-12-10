@@ -415,7 +415,7 @@ class MainActivity : Activity() {
             setSelection(text.length)
         }
         AlertDialog.Builder(this).setTitle("随机分钟（0–30）")
-            .setMessage("上班卡 = 基准时间 + 随机 0–N 分钟；下班卡兜底时间、以及上班成功后 8 小时的下班时间，同样加 0–N 分钟随机。")
+            .setMessage("上班卡 = 基准时间 + 随机 0–N 分钟；下班卡兜底时间、以及上班成功后 9 小时的下班时间，同样加 0–N 分钟随机。")
             .setView(input)
             .setNegativeButton("取消", null)
             .setPositiveButton("保存") { _, _ ->

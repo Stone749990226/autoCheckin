@@ -152,15 +152,15 @@ object ScheduleTime {
     }
 
     /**
-     * Evening time: the later of the eight-hour mark after the detected morning success
+     * Evening time: the later of the nine-hour mark after the detected morning success
      * (plus one safety minute) and the configured fallback time, then a random offset.
      */
     fun eveningFromSuccess(successAt: ZonedDateTime, hour: Int, minute: Int, randomMinutes: Int,
                            random: kotlin.random.Random = kotlin.random.Random.Default): ZonedDateTime {
         require(hour in 0..23 && minute in 0..59)
-        val eightHours = successAt.plusHours(8).plusMinutes(1).withSecond(0).withNano(0)
+        val nineHours = successAt.plusHours(9).plusMinutes(1).withSecond(0).withNano(0)
         val configured = successAt.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        val base = if (configured.isAfter(eightHours)) configured else eightHours
+        val base = if (configured.isAfter(nineHours)) configured else nineHours
         return withRandom(base, randomMinutes, random)
     }
 

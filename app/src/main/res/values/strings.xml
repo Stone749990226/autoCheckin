@@ -4,7 +4,7 @@
     <string name="clock_out">下班卡</string>
     <string name="clock_in_default">08:30</string>
     <string name="clock_out_default">18:30</string>
-    <string name="schedule_hint">上班卡 = 配置时间 ± 随机分钟\n\n下班卡 = max(上班打卡成功时间 + 8小时 1分钟, 配置时间) ± 随机分钟\n\n配置时间是兜底时间，如果上班未打卡成功就用这个时间打下班卡\n\n周末与法定节假日不打卡，仅发电量报告</string>
+    <string name="schedule_hint">上班卡 = 配置时间 ± 随机分钟\n\n下班卡 = max(上班打卡成功时间 + 9小时 1分钟, 配置时间) ± 随机分钟\n\n配置时间是兜底时间，如果上班未打卡成功就用这个时间打下班卡\n\n周末与法定节假日不打卡，仅发电量报告</string>
     <string name="main_text_1">Helper</string>
     <string name="main_text_2">自动打开钉钉并完成打卡</string>
     <string name="main_text_3">启用自动打卡</string>
